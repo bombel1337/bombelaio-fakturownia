@@ -11,7 +11,7 @@ type ConstantConfigData struct {
 	Domain   string `json:"domain"`
 	ClientId int    `json:"client_id"`
 	API_KEY  string `json:"api_key"`
-	City     string `json:"email"`
+	City     string `json:"city"`
 }
 
 var (
