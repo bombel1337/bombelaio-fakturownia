@@ -29,36 +29,22 @@ func CreateInvoice(data []map[string]string, merged bool) (bool, error) {
 		}
 		positions = append(positions, newItem)
 	}
-	var dateTimeInvoice time.Time
-
 	client := &http.Client{}
 
-	dateTime, err := time.Parse("2006-01-02 15:04:05", data[0]["Sale Date"])
+	dateOnly, err := parseDate(data[0]["Sale Date"])
 	if err != nil {
-		dateTime, err = time.Parse("2006-01-02", data[0]["Sale Date"])
-		if err != nil {
-			return false, err
-		}
+		return false, err
 	}
-	dateOnly := dateTime.Format("2006-01-02")
 
 	if data[0]["Invoice Number"] == "auto" || data[0]["Invoice Number"] == "" {
 		data[0]["Invoice Number"] = ""
 	}
 
-	if data[0]["Invoice Date"] == "today" || data[0]["Invoice Date"] == "" {
-		data[0]["Invoice Date"] = ""
-	} else {
-		dateTimeInvoice, err = time.Parse("2006-01-02 15:04:05", data[0]["Invoice Date"])
-		if err != nil {
-			dateTimeInvoice, err = time.Parse("2006-01-02", data[0]["Invoice Date"])
-			if err != nil {
-				return false, err
-			}
-		}
-		data[0]["Invoice Date"] = dateTimeInvoice.Format("2006-01-02")
+	data[0]["Invoice Date"], err = parseDate(data[0]["Invoice Date"])
+	if err != nil {
+		return false, err
 	}
-	
+
 
 
 	invoiceData := map[string]interface{}{
@@ -77,7 +63,7 @@ func CreateInvoice(data []map[string]string, merged bool) (bool, error) {
 			"payment_type":      "transfer",
 			"payment_to_kind":   "off",
 			"client_id":         ClientId,
-			"description":       data[0]["Additional Notes"],
+			"description":       strings.ReplaceAll(data[0]["Additional Notes"], `\n`, "\n"),
 			"buyer_override":    true,
 			"buyer_tax_no":      data[0]["VATID"],
 			"positions":         positions, // Add the positions slice here
@@ -122,4 +108,20 @@ func CreateInvoice(data []map[string]string, merged bool) (bool, error) {
 		err := errors.New(string(responseData.Message))
 		return false, err
 	}
+}
+
+// parseDate returns the date as YYYY-MM-DD; "auto", "today" or empty means today's date.
+func parseDate(value string) (string, error) {
+	value = strings.TrimSpace(value)
+	if value == "" || strings.EqualFold(value, "auto") || strings.EqualFold(value, "today") {
+		return time.Now().Format("2006-01-02"), nil
+	}
+	dateTime, err := time.Parse("2006-01-02 15:04:05", value)
+	if err != nil {
+		dateTime, err = time.Parse("2006-01-02", value)
+		if err != nil {
+			return "", err
+		}
+	}
+	return dateTime.Format("2006-01-02"), nil
 }
